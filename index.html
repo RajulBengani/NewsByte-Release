@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>E-Magazine Reveal</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="stage">
+    <div class="curtain left"></div>
+    <div class="curtain right"></div>
+    <div class="magazine"></div>
+    <button class="reveal-btn">Click to Reveal</button>
+  </div>
+
+  <!-- Confetti Library -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+  <!-- Sounds -->
+  <audio id="curtain-sound" src="curtain-slide.mp3" preload="auto"></audio>
+  <audio id="confetti-sound" src="confetti.mp3" preload="auto"></audio>
+  <audio id="ambient-sound" src="overall.mp3" preload="auto" loop></audio>
+
+  <script>
+    const btn = document.querySelector('.reveal-btn');
+    const curtains = document.querySelectorAll('.curtain');
+    const curtainSound = document.getElementById('curtain-sound');
+    const confettiSound = document.getElementById('confetti-sound');
+    const ambientSound = document.getElementById('ambient-sound');
+
+    // Play ambient music on page load (or after first user interaction if blocked)
+    window.addEventListener('load', () => {
+      const playPromise = ambientSound.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          console.log("Ambient music will start after interaction.");
+        });
+      }
+    });
+
+    btn.addEventListener('click', () => {
+      // Curtain sliding sound
+      curtainSound.currentTime = 0;
+      curtainSound.play();
+
+      // Open curtains
+      curtains.forEach(c => c.classList.add('open'));
+      btn.style.display = 'none';
+
+      // Ensure ambient is playing
+      ambientSound.volume = 1;
+      ambientSound.play().catch(() => {});
+
+      // After curtain animation (2s)
+      setTimeout(() => {
+        // Play confetti sound
+        confettiSound.currentTime = 0;
+        confettiSound.play();
+
+        // Multiple confetti bursts
+        let bursts = 3;  // number of bursts
+        let interval = 500; // 0.5s between bursts
+        let count = 0;
+
+        const confettiInterval = setInterval(() => {
+          confetti({
+            particleCount: 400 + Math.floor(Math.random()*200),
+            spread: 120 + Math.random()*60,
+            origin: { y: 0.6 }
+          });
+          count++;
+          if(count >= bursts) clearInterval(confettiInterval);
+        }, interval);
+
+        // Fade out ambient music smoothly after confetti
+        setTimeout(() => {
+          let fade = setInterval(() => {
+            if (ambientSound.volume > 0.05) {
+              ambientSound.volume -= 0.02; // smoother fade
+            } else {
+              ambientSound.pause();
+              ambientSound.currentTime = 0;
+              clearInterval(fade);
+            }
+          }, 100); // fade every 100ms
+        }, bursts * interval + 500); // fade starts after last confetti burst
+      }, 2000); // wait for curtain animation
+    });
+  </script>
+</body>
+</html>
